@@ -963,7 +963,7 @@ const stripUnicodeSymbols = (value) => {
         if (value.includes('calendar') || value.includes('calender') || value.includes('takwim') || value.includes('kalendar')) {
             return [
                 'Academic calendar: ',
-                { label: 'AAK Takwim 2026', href: 'Download/AAK%20TAKWIM%202026.pdf', external: true },
+                { label: 'AAK Takwim 2027', href: 'Download/Takwim%202027%20AAK.pdf', external: true },
                 '.'
             ];
         }
