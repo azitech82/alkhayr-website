@@ -891,6 +891,67 @@
             font-weight: 700;
             letter-spacing: 0.02em;
         }
+        .info-board-feed-post-link {
+            display: flex;
+            min-height: 100%;
+            text-decoration: none;
+            color: inherit;
+        }
+        .info-board-feed-video {
+            margin-top: 0.85rem;
+            border-radius: 1.1rem;
+            padding: 0.85rem;
+            background: rgba(31, 41, 55, 0.92);
+            border: 1px solid rgba(71, 85, 105, 0.45);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        }
+        .info-board-feed-video-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            margin-bottom: 0.6rem;
+            color: #cbd5e1;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+        .info-board-feed-video-kicker {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            color: #fca5a5;
+        }
+        .info-board-feed-video-frame {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            border-radius: 0.85rem;
+            overflow: hidden;
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            background: #000000;
+        }
+        .info-board-feed-video-frame iframe {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
+        .info-board-feed-video-hint {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            margin-top: 0.65rem;
+            color: #fda4af;
+            font-size: 0.68rem;
+            font-weight: 800;
+            text-decoration: none;
+        }
+        .info-board-feed-video-hint:hover {
+            color: #fecdd3;
+        }
         .info-board-feed-post-footer {
             display: flex;
             align-items: center;
@@ -1028,8 +1089,9 @@
         <div class="info-board-panel info-board-panel--fb text-white">
             <div id="info-board-card" class="info-board-card rounded-[1.75rem]">
                 <div class="info-board-embed">
-                    <a id="facebook-latest-link" href="https://www.facebook.com/akademialkhayrofficial" target="_blank" rel="noopener" class="info-board-feed-shell" aria-label="Open the Akademi Al Khayr Facebook page">
+                    <div class="info-board-feed-shell">
                         <div class="info-board-feed-list">
+                            <a id="facebook-latest-link" href="https://www.facebook.com/akademialkhayrofficial" target="_blank" rel="noopener" class="info-board-feed-post-link" aria-label="Open the latest Akademi Al Khayr Facebook post">
                             <article class="info-board-feed-post">
                                 <div class="info-board-feed-post-body">
                                     <div class="info-board-feed-post-header">
@@ -1078,8 +1140,27 @@
                                     </span>
                                 </div>
                             </article>
+                            </a>
+                            <div class="info-board-feed-video">
+                                <div class="info-board-feed-video-header">
+                                    <span class="info-board-feed-video-kicker"><i class="fab fa-youtube"></i>YouTube</span>
+                                    <span>Preview</span>
+                                </div>
+                                <div class="info-board-feed-video-frame">
+                                    <iframe
+                                        src="https://www.youtube.com/embed/jQQLksiOeCU?autoplay=1&mute=0&playsinline=1&rel=0&modestbranding=1"
+                                        title="Akademi Al Khayr YouTube video"
+                                        allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                                        allowfullscreen
+                                        referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                                </div>
+                                <a class="info-board-feed-video-hint" href="https://www.youtube.com/watch?v=jQQLksiOeCU" target="_blank" rel="noopener">
+                                    <i class="fab fa-youtube"></i>
+                                    Watch on YouTube
+                                </a>
+                            </div>
                         </div>
-                    </a>
+                    </div>
                 </div>
             </div>
             <div class="aak-hijri-clock aak-hijri-clock--infoboard hidden lg:block" dir="rtl" lang="ar">
