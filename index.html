@@ -1087,12 +1087,7 @@
                                     <span>Preview</span>
                                 </div>
                                 <div class="info-board-feed-video-frame">
-                                    <iframe
-                                        src="https://www.youtube.com/embed/jQQLksiOeCU?autoplay=1&mute=0&playsinline=1&rel=0&modestbranding=1"
-                                        title="Akademi Al Khayr YouTube video"
-                                        allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                                        allowfullscreen
-                                        referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                                    <div id="aak-youtube-player" aria-label="Akademi Al Khayr YouTube video"></div>
                                     <a class="info-board-feed-video-link" href="https://www.facebook.com/akademialkhayrofficial" target="_blank" rel="noopener" aria-label="Open the Akademi Al Khayr Facebook page"></a>
                                 </div>
                                 <a class="info-board-feed-video-hint" href="https://www.facebook.com/akademialkhayrofficial" target="_blank" rel="noopener">
@@ -1659,6 +1654,7 @@
             if (!infoBoardOverlay || infoBoardOverlay.classList.contains('is-hidden')) return;
             infoBoardOverlay.classList.add('is-hidden');
             document.body.classList.remove('aak-preload-active');
+            if (window.aakYoutubePreview) window.aakYoutubePreview.pause();
         };
 
         const showInfoBoard = () => {
@@ -1676,6 +1672,7 @@
             }
             infoBoardOverlay.classList.remove('is-hidden');
             document.body.classList.add('aak-preload-active');
+            if (window.aakYoutubePreview) window.aakYoutubePreview.play();
             
             startInfoBoardTimer();
         };
@@ -1793,6 +1790,68 @@
                 showInfoBoard();
             });
         });
+
+        // YouTube preview: autoplay starts muted because browsers block sound until the user interacts,
+        // so it unmutes itself on the first tap / click / key press.
+        const youtubePreviewHost = document.getElementById('aak-youtube-player');
+        let youtubePlayer = null;
+        let youtubeUnmuteBound = false;
+
+        const unmuteYoutubePreview = () => {
+            if (!youtubePlayer || typeof youtubePlayer.unMute !== 'function') return;
+            youtubePlayer.unMute();
+            youtubePlayer.setVolume(100);
+            youtubePlayer.playVideo();
+            ['pointerdown', 'touchstart', 'keydown', 'click'].forEach((eventName) => {
+                document.removeEventListener(eventName, unmuteYoutubePreview, true);
+            });
+        };
+
+        window.aakYoutubePreview = {
+            play: () => {
+                if (youtubePlayer && typeof youtubePlayer.playVideo === 'function') {
+                    youtubePlayer.playVideo();
+                }
+            },
+            pause: () => {
+                if (youtubePlayer && typeof youtubePlayer.pauseVideo === 'function') {
+                    youtubePlayer.pauseVideo();
+                }
+            }
+        };
+
+        if (youtubePreviewHost) {
+            window.onYouTubeIframeAPIReady = () => {
+                youtubePlayer = new YT.Player('aak-youtube-player', {
+                    videoId: 'jQQLksiOeCU',
+                    playerVars: {
+                        autoplay: 1,
+                        mute: 1,
+                        playsinline: 1,
+                        rel: 0,
+                        modestbranding: 1,
+                        controls: 0,
+                        iv_load_policy: 3
+                    },
+                    events: {
+                        onReady: (event) => {
+                            event.target.mute();
+                            event.target.playVideo();
+                            if (youtubeUnmuteBound) return;
+                            youtubeUnmuteBound = true;
+                            ['pointerdown', 'touchstart', 'keydown', 'click'].forEach((eventName) => {
+                                document.addEventListener(eventName, unmuteYoutubePreview, true);
+                            });
+                        }
+                    }
+                });
+            };
+
+            const youtubeApiScript = document.createElement('script');
+            youtubeApiScript.src = 'https://www.youtube.com/iframe_api';
+            youtubeApiScript.async = true;
+            document.head.appendChild(youtubeApiScript);
+        }
     </script>
 
     <script>
