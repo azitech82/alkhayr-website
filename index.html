@@ -1028,7 +1028,7 @@
         <div class="info-board-panel info-board-panel--fb text-white">
             <div id="info-board-card" class="info-board-card rounded-[1.75rem]">
                 <div class="info-board-embed">
-                    <a id="facebook-latest-link" href="https://www.facebook.com/reel/2386035718907662" target="_blank" rel="noopener" class="info-board-feed-shell" aria-label="Open the latest Akademi Al Khayr Facebook post">
+                    <a id="facebook-latest-link" href="https://www.facebook.com/share/v/1Cr75Gtsdk/" target="_blank" rel="noopener" class="info-board-feed-shell" aria-label="Open the latest Akademi Al Khayr Facebook reel">
                         <div class="info-board-feed-list">
                             <article class="info-board-feed-post">
                                 <div class="info-board-feed-post-body">
@@ -3330,85 +3330,6 @@ This message was submitted via the website contact form.
                 window.setTimeout(tick, Math.max(250, msUntilNextMinute));
             };
             tick();
-        })();
-    </script>
-    <script>
-        (function () {
-            const cardLink = document.getElementById('facebook-latest-link');
-            const titleEl = document.getElementById('facebook-latest-title');
-            const authorEl = document.getElementById('facebook-latest-author');
-            const timeEl = document.getElementById('facebook-latest-time');
-            const durationEl = document.getElementById('facebook-latest-duration');
-            const mediaEl = document.getElementById('facebook-latest-media');
-            const badgeEl = document.getElementById('facebook-latest-badge');
-            const tagsEl = document.getElementById('facebook-latest-tags');
-            const reactionsEl = document.getElementById('facebook-latest-reactions');
-            const viewsEl = document.getElementById('facebook-latest-views');
-            const linkHintEl = document.getElementById('facebook-latest-link-hint');
-
-            if (!cardLink || !titleEl || !mediaEl) return;
-
-            const decodeHtml = (value) => {
-                const textarea = document.createElement('textarea');
-                textarea.innerHTML = value || '';
-                return textarea.value;
-            };
-
-            const shortenText = (value, maxLength) => {
-                const text = String(value || '').replace(/\s+/g, ' ').trim();
-                if (text.length <= maxLength) return text;
-                return `${text.slice(0, Math.max(0, maxLength - 1)).trimEnd()}...`;
-            };
-
-            const buildTags = (text) => {
-                const hashtagMatches = Array.from(new Set((text.match(/#[^\s#]+/g) || []).slice(0, 3)));
-                if (hashtagMatches.length) {
-                    return hashtagMatches.map((tag) => tag.replace(/^#/, '').replace(/([a-z])([A-Z])/g, '$1 $2'));
-                }
-
-                return ['Latest Post', 'Facebook', 'Akademi Al Khayr'];
-            };
-
-            fetch('/api/facebook-latest')
-                .then((response) => {
-                    if (!response.ok) throw new Error('Failed to load latest Facebook post.');
-                    return response.json();
-                })
-                .then((payload) => {
-                    if (!payload || !payload.success || !payload.latestPost) return;
-
-                    const post = payload.latestPost;
-                    const fullText = decodeHtml(post.fullText || post.title || '');
-                    const displayTitle = shortenText(fullText || 'Latest Facebook post', 210);
-                    const tagLabels = buildTags(fullText);
-
-                    cardLink.href = post.postUrl || cardLink.href;
-                    cardLink.setAttribute('aria-label', `Open latest Akademi Al Khayr Facebook post: ${displayTitle}`);
-                    titleEl.textContent = displayTitle;
-                    if (authorEl) authorEl.textContent = 'Akademi Al Khayr';
-                    if (timeEl) timeEl.textContent = post.relativeTime || 'Latest';
-                    if (durationEl) durationEl.textContent = post.duration ? `0:00 / ${post.duration}` : 'Video post';
-                    if (badgeEl) badgeEl.textContent = post.duration || 'Latest';
-                    if (reactionsEl) reactionsEl.innerHTML = `<i class="far fa-thumbs-up mr-1"></i> ${post.reactions || 'Open on Facebook'}`;
-                    if (viewsEl) viewsEl.innerHTML = `<i class="far fa-circle-play mr-1"></i> ${post.views || 'Video post'}`;
-                    if (linkHintEl) linkHintEl.innerHTML = '<i class="fab fa-facebook-f"></i> Open latest post';
-
-                    if (tagsEl) {
-                        tagsEl.innerHTML = tagLabels
-                            .map((label) => `<span class="info-board-feed-tag">${label}</span>`)
-                            .join('');
-                    }
-
-                    if (post.thumbnailUrl) {
-                        mediaEl.style.setProperty(
-                            '--info-board-feed-media-image',
-                            `url("${post.thumbnailUrl.replace(/"/g, '\\"')}")`
-                        );
-                    }
-                })
-                .catch(() => {
-                    // Keep the current fallback card if the feed source is unavailable.
-                });
         })();
     </script>
 </body>
