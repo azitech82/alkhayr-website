@@ -899,6 +899,24 @@
             gap: 0.4rem;
             color: #fca5a5;
         }
+        .info-board-feed-video-fb {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.32rem 0.7rem;
+            border-radius: 9999px;
+            background: #1877f2;
+            color: #ffffff;
+            font-size: 0.66rem;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            text-decoration: none;
+            box-shadow: 0 8px 18px rgba(24, 119, 242, 0.35);
+        }
+        .info-board-feed-video-fb:hover {
+            background: #1465d8;
+        }
         .info-board-feed-video-frame {
             position: relative;
             width: 100%;
@@ -928,13 +946,13 @@
             align-items: center;
             gap: 0.4rem;
             margin-top: 0.65rem;
-            color: #93c5fd;
+            color: #fda4af;
             font-size: 0.68rem;
             font-weight: 800;
             text-decoration: none;
         }
         .info-board-feed-video-hint:hover {
-            color: #bfdbfe;
+            color: #fecdd3;
         }
         .info-board-feed-post-footer {
             display: flex;
@@ -1084,15 +1102,18 @@
                             <div class="info-board-feed-video">
                                 <div class="info-board-feed-video-header">
                                     <span class="info-board-feed-video-kicker"><i class="fab fa-youtube"></i>YouTube</span>
-                                    <span>Preview</span>
+                                    <a class="info-board-feed-video-fb" href="https://www.facebook.com/akademialkhayrofficial" target="_blank" rel="noopener" aria-label="Open the Akademi Al Khayr Facebook page">
+                                        <i class="fab fa-facebook-f"></i>
+                                        Facebook
+                                    </a>
                                 </div>
                                 <div class="info-board-feed-video-frame">
                                     <div id="aak-youtube-player" aria-label="Akademi Al Khayr YouTube video"></div>
-                                    <a class="info-board-feed-video-link" href="https://www.facebook.com/akademialkhayrofficial" target="_blank" rel="noopener" aria-label="Open the Akademi Al Khayr Facebook page"></a>
+                                    <a class="info-board-feed-video-link" href="https://www.youtube.com/watch?v=jQQLksiOeCU" target="_blank" rel="noopener" aria-label="Watch this video on YouTube"></a>
                                 </div>
-                                <a class="info-board-feed-video-hint" href="https://www.facebook.com/akademialkhayrofficial" target="_blank" rel="noopener">
-                                    <i class="fab fa-facebook-f"></i>
-                                    Open Facebook page
+                                <a class="info-board-feed-video-hint" href="https://www.youtube.com/watch?v=jQQLksiOeCU" target="_blank" rel="noopener">
+                                    <i class="fab fa-youtube"></i>
+                                    Watch on YouTube
                                 </a>
                             </div>
                         </div>
@@ -1791,8 +1812,9 @@
             });
         });
 
-        // YouTube preview: autoplay starts muted because browsers block sound until the user interacts,
-        // so it unmutes itself on the first tap / click / key press.
+        // YouTube preview: autoplay starts muted (always allowed) and immediately asks for sound.
+        // Browsers that block sound without a gesture fall back to muted playback and unmute
+        // themselves on the first tap / click / key press.
         const youtubePreviewHost = document.getElementById('aak-youtube-player');
         let youtubePlayer = null;
         let youtubeUnmuteBound = false;
@@ -1835,13 +1857,28 @@
                     },
                     events: {
                         onReady: (event) => {
-                            event.target.mute();
-                            event.target.playVideo();
-                            if (youtubeUnmuteBound) return;
-                            youtubeUnmuteBound = true;
-                            ['pointerdown', 'touchstart', 'keydown', 'click'].forEach((eventName) => {
-                                document.addEventListener(eventName, unmuteYoutubePreview, true);
-                            });
+                            const player = event.target;
+                            if (!youtubeUnmuteBound) {
+                                youtubeUnmuteBound = true;
+                                ['pointerdown', 'touchstart', 'keydown', 'click'].forEach((eventName) => {
+                                    document.addEventListener(eventName, unmuteYoutubePreview, true);
+                                });
+                            }
+                            // Start muted so playback is always allowed, then ask for sound straight away.
+                            player.mute();
+                            player.playVideo();
+                            player.unMute();
+                            player.setVolume(100);
+                            // If the browser refuses sound without a user gesture it stalls the player,
+                            // so drop back to muted playback to keep the preview moving.
+                            window.setTimeout(() => {
+                                if (typeof player.getPlayerState !== 'function') return;
+                                const state = player.getPlayerState();
+                                if (state !== 1 && state !== 3) {
+                                    player.mute();
+                                    player.playVideo();
+                                }
+                            }, 900);
                         }
                     }
                 });
