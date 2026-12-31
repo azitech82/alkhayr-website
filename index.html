@@ -670,6 +670,77 @@
             visibility: hidden;
             pointer-events: none;
         }
+        /* Moving announcement banner pinned to the top of the advert overlay */
+        .info-board-ticker {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3.1rem;
+            display: flex;
+            align-items: stretch;
+            overflow: hidden;
+            z-index: 4;
+            background: linear-gradient(90deg, #4c1d95 0%, #7e22ce 48%, #a21caf 100%);
+            border-bottom: 1px solid rgba(253, 224, 71, 0.5);
+            box-shadow: 0 14px 32px rgba(15, 23, 42, 0.4);
+        }
+        .info-board-ticker__label {
+            flex: 0 0 auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0 1rem;
+            background: #facc15;
+            color: #3b0764;
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+        .info-board-ticker__viewport {
+            position: relative;
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow: hidden;
+        }
+        .info-board-ticker__text {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            white-space: nowrap;
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #ffffff;
+            letter-spacing: 0.01em;
+            text-shadow: 0 1px 2px rgba(15, 23, 42, 0.45);
+            animation: info-board-ticker-scroll var(--info-board-ticker-duration, 9s) linear forwards;
+        }
+        .info-board-ticker__text.is-paused {
+            animation-play-state: paused;
+        }
+        @keyframes info-board-ticker-scroll {
+            from {
+                transform: translate(var(--info-board-ticker-start, 100vw), -50%);
+            }
+            to {
+                transform: translate(var(--info-board-ticker-end, -100vw), -50%);
+            }
+        }
+        @media (max-width: 639px) {
+            .info-board-ticker {
+                height: 2.7rem;
+            }
+            .info-board-ticker__label {
+                padding: 0 0.7rem;
+                font-size: 0.64rem;
+                letter-spacing: 0.08em;
+            }
+            .info-board-ticker__text {
+                font-size: 0.95rem;
+            }
+        }
         .info-board-panel {
             position: relative;
             width: 526px;
@@ -1030,7 +1101,7 @@
         }
         @media (max-width: 639px) {
             .info-board-overlay {
-                padding: 2rem 0;
+                padding: 4.4rem 0 2rem;
                 overflow-y: auto;
                 align-items: flex-start;
             }
@@ -1102,6 +1173,13 @@
 <body class="text-gray-800 relative">
 
     <div id="info-board-overlay" class="info-board-overlay is-hidden" aria-live="polite" role="dialog" aria-modal="true" aria-label="Latest updates from Akademi Al Khayr">
+        <!-- Announcement banner: update this single line to change the running wording -->
+        <div class="info-board-ticker" role="status" aria-label="Announcement">
+            <span class="info-board-ticker__label"><i class="fas fa-bullhorn"></i> Announcement</span>
+            <div class="info-board-ticker__viewport">
+                <span id="info-board-ticker-text" class="info-board-ticker__text">The first day of school for Akademi Al Khayr (Taqweem 2027) will begin on 11 January 2027.</span>
+            </div>
+        </div>
         <div class="info-board-wrapper">
             <div class="aak-hijri-clock aak-hijri-clock--mobile block lg:hidden" dir="rtl" lang="ar">
                 <div class="aak-hijri-clock-card">
@@ -1708,10 +1786,33 @@
         const infoBoardProgress = document.getElementById('info-board-progress');
         const ayahBoardProgress = document.getElementById('ayah-board-progress');
         const infoBoardSkip = document.getElementById('info-board-skip');
+        const infoBoardTicker = document.querySelector('.info-board-ticker');
+        const infoBoardTickerText = document.getElementById('info-board-ticker-text');
         const infoBoardIsMobile = window.matchMedia('(max-width: 639px)').matches;
         const infoBoardAutoCloseDelay = infoBoardIsMobile ? 12000 : 11000;
         let infoBoardTimerId = null;
         let infoBoardAutoCloseStopped = false;
+
+        // Moving announcement banner. It makes one full pass and always finishes
+        // before the overlay auto-closes, no matter how long the wording is.
+        const startInfoBoardTicker = () => {
+            if (!infoBoardTicker || !infoBoardTickerText) return;
+            const viewport = infoBoardTicker.querySelector('.info-board-ticker__viewport') || infoBoardTicker;
+            const startX = viewport.clientWidth || window.innerWidth;
+            const textWidth = infoBoardTickerText.scrollWidth || 0;
+            const readingSpeed = 90; // px per second, comfortable for reading
+            const preferredDuration = (startX + textWidth) / readingSpeed;
+            const maxDuration = Math.max((infoBoardAutoCloseDelay - 1000) / 1000, 5);
+            const duration = Math.min(Math.max(preferredDuration, 6), maxDuration);
+            infoBoardTickerText.style.setProperty('--info-board-ticker-start', startX + 'px');
+            infoBoardTickerText.style.setProperty('--info-board-ticker-end', -textWidth + 'px');
+            infoBoardTickerText.style.setProperty('--info-board-ticker-duration', duration.toFixed(2) + 's');
+            infoBoardTickerText.classList.remove('is-paused');
+            // Restart the animation so the wording runs again on every open.
+            infoBoardTickerText.style.animation = 'none';
+            void infoBoardTickerText.offsetWidth;
+            infoBoardTickerText.style.animation = '';
+        };
 
         const hideInfoBoard = () => {
             if (!infoBoardOverlay || infoBoardOverlay.classList.contains('is-hidden')) return;
@@ -1736,7 +1837,8 @@
             infoBoardOverlay.classList.remove('is-hidden');
             document.body.classList.add('aak-preload-active');
             if (window.aakYoutubePreview) window.aakYoutubePreview.play();
-            
+            startInfoBoardTicker();
+
             startInfoBoardTimer();
         };
 
@@ -1752,6 +1854,9 @@
             }
             if (ayahBoardProgress) {
                 ayahBoardProgress.classList.add('is-paused');
+            }
+            if (infoBoardTickerText) {
+                infoBoardTickerText.classList.add('is-paused');
             }
         };
 
