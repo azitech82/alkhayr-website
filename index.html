@@ -2205,6 +2205,13 @@
                 "photo banner/WhatsApp Image 2026-12-10 at 13.41.57.jpeg"
             ];
             
+            // Shuffle the images so every refresh starts on a different photo
+            // and the rotation order changes between visits (Fisher-Yates).
+            for (let i = images.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [images[i], images[j]] = [images[j], images[i]];
+            }
+
             // Create slide elements
             if (sliderContainer) {
                 images.forEach((src, index) => {
