@@ -941,6 +941,40 @@
             display: block;
             cursor: pointer;
         }
+        .info-board-feed-video-controls {
+            position: absolute;
+            right: 0.65rem;
+            bottom: 0.65rem;
+            z-index: 3;
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+        }
+        .info-board-feed-video-control {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 2.25rem;
+            height: 2.25rem;
+            padding: 0;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 9999px;
+            background: rgba(15, 23, 42, 0.68);
+            color: #ffffff;
+            font-size: 0.85rem;
+            line-height: 1;
+            cursor: pointer;
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            transition: background 0.2s ease, transform 0.2s ease;
+        }
+        .info-board-feed-video-control:hover {
+            background: rgba(15, 23, 42, 0.92);
+            transform: translateY(-1px);
+        }
+        .info-board-feed-video-control i {
+            pointer-events: none;
+        }
         .info-board-feed-video-hint {
             display: inline-flex;
             align-items: center;
@@ -1110,6 +1144,14 @@
                                 <div class="info-board-feed-video-frame">
                                     <div id="aak-youtube-player" aria-label="Akademi Al Khayr YouTube video"></div>
                                     <a class="info-board-feed-video-link" href="https://www.youtube.com/watch?v=jQQLksiOeCU" target="_blank" rel="noopener" aria-label="Watch this video on YouTube"></a>
+                                    <div class="info-board-feed-video-controls">
+                                        <button type="button" id="aak-youtube-toggle" class="info-board-feed-video-control" aria-label="Pause video">
+                                            <i id="aak-youtube-toggle-icon" class="fas fa-pause"></i>
+                                        </button>
+                                        <button type="button" id="aak-youtube-mute" class="info-board-feed-video-control" aria-label="Unmute video">
+                                            <i id="aak-youtube-mute-icon" class="fas fa-volume-xmark"></i>
+                                        </button>
+                                    </div>
                                 </div>
                                 <a class="info-board-feed-video-hint" href="https://www.youtube.com/watch?v=jQQLksiOeCU" target="_blank" rel="noopener">
                                     <i class="fab fa-youtube"></i>
@@ -1812,35 +1854,81 @@
             });
         });
 
-        // YouTube preview: autoplay starts muted (always allowed) and immediately asks for sound.
-        // Browsers that block sound without a gesture fall back to muted playback and unmute
-        // themselves on the first tap / click / key press.
+        // YouTube preview: autoplay starts muted (required by browser policy) with custom
+        // play/pause and mute controls rendered on top of the hidden native controls.
         const youtubePreviewHost = document.getElementById('aak-youtube-player');
+        const youtubeToggleButton = document.getElementById('aak-youtube-toggle');
+        const youtubeToggleIcon = document.getElementById('aak-youtube-toggle-icon');
+        const youtubeMuteButton = document.getElementById('aak-youtube-mute');
+        const youtubeMuteIcon = document.getElementById('aak-youtube-mute-icon');
         let youtubePlayer = null;
-        let youtubeUnmuteBound = false;
+        let youtubeMuted = true;
 
-        const unmuteYoutubePreview = () => {
-            if (!youtubePlayer || typeof youtubePlayer.unMute !== 'function') return;
-            youtubePlayer.unMute();
-            youtubePlayer.setVolume(100);
-            youtubePlayer.playVideo();
-            ['pointerdown', 'touchstart', 'keydown', 'click'].forEach((eventName) => {
-                document.removeEventListener(eventName, unmuteYoutubePreview, true);
-            });
+        const syncYoutubeToggleIcon = (state) => {
+            const playing = state === YT.PlayerState.PLAYING;
+            if (youtubeToggleIcon) {
+                youtubeToggleIcon.className = playing ? 'fas fa-pause' : 'fas fa-play';
+            }
+            if (youtubeToggleButton) {
+                youtubeToggleButton.setAttribute('aria-label', playing ? 'Pause video' : 'Play video');
+            }
+        };
+
+        const syncYoutubeMuteIcon = () => {
+            if (youtubeMuteIcon) {
+                youtubeMuteIcon.className = youtubeMuted ? 'fas fa-volume-xmark' : 'fas fa-volume-high';
+            }
+            if (youtubeMuteButton) {
+                youtubeMuteButton.setAttribute('aria-label', youtubeMuted ? 'Unmute video' : 'Mute video');
+            }
         };
 
         window.aakYoutubePreview = {
             play: () => {
                 if (youtubePlayer && typeof youtubePlayer.playVideo === 'function') {
                     youtubePlayer.playVideo();
+                    syncYoutubeToggleIcon(1);
                 }
             },
             pause: () => {
                 if (youtubePlayer && typeof youtubePlayer.pauseVideo === 'function') {
                     youtubePlayer.pauseVideo();
+                    syncYoutubeToggleIcon(2);
                 }
             }
         };
+
+        if (youtubeToggleButton) {
+            youtubeToggleButton.addEventListener('click', (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                if (!youtubePlayer || typeof youtubePlayer.getPlayerState !== 'function') return;
+                if (youtubePlayer.getPlayerState() === 1) {
+                    youtubePlayer.pauseVideo();
+                    syncYoutubeToggleIcon(2);
+                } else {
+                    youtubePlayer.playVideo();
+                    syncYoutubeToggleIcon(1);
+                }
+            });
+        }
+
+        if (youtubeMuteButton) {
+            youtubeMuteButton.addEventListener('click', (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                if (!youtubePlayer) return;
+                if (youtubeMuted) {
+                    youtubePlayer.unMute();
+                    youtubePlayer.setVolume(100);
+                    youtubeMuted = false;
+                } else {
+                    youtubePlayer.mute();
+                    youtubeMuted = true;
+                }
+                syncYoutubeMuteIcon();
+            });
+        }
 
         if (youtubePreviewHost) {
             window.onYouTubeIframeAPIReady = () => {
@@ -1858,27 +1946,15 @@
                     events: {
                         onReady: (event) => {
                             const player = event.target;
-                            if (!youtubeUnmuteBound) {
-                                youtubeUnmuteBound = true;
-                                ['pointerdown', 'touchstart', 'keydown', 'click'].forEach((eventName) => {
-                                    document.addEventListener(eventName, unmuteYoutubePreview, true);
-                                });
-                            }
-                            // Start muted so playback is always allowed, then ask for sound straight away.
+                            // Start muted so autoplay is always allowed; the sound button unmutes it.
                             player.mute();
+                            youtubeMuted = true;
+                            syncYoutubeMuteIcon();
                             player.playVideo();
-                            player.unMute();
-                            player.setVolume(100);
-                            // If the browser refuses sound without a user gesture it stalls the player,
-                            // so drop back to muted playback to keep the preview moving.
-                            window.setTimeout(() => {
-                                if (typeof player.getPlayerState !== 'function') return;
-                                const state = player.getPlayerState();
-                                if (state !== 1 && state !== 3) {
-                                    player.mute();
-                                    player.playVideo();
-                                }
-                            }, 900);
+                            syncYoutubeToggleIcon(1);
+                        },
+                        onStateChange: (event) => {
+                            syncYoutubeToggleIcon(event.data);
                         }
                     }
                 });
