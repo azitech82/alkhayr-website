@@ -715,10 +715,7 @@
             color: #ffffff;
             letter-spacing: 0.01em;
             text-shadow: 0 1px 2px rgba(15, 23, 42, 0.45);
-            animation: info-board-ticker-scroll var(--info-board-ticker-duration, 9s) linear forwards;
-        }
-        .info-board-ticker__text.is-paused {
-            animation-play-state: paused;
+            animation: info-board-ticker-scroll var(--info-board-ticker-duration, 15s) linear forwards;
         }
         @keyframes info-board-ticker-scroll {
             from {
@@ -750,7 +747,7 @@
             margin: 0;
         }
         .info-board-progress {
-            --info-board-progress-duration: 11s;
+            --info-board-progress-duration: 16s;
             position: absolute;
             bottom: 0;
             left: 0;
@@ -1165,7 +1162,7 @@
                 padding: 0.7rem;
             }
             .info-board-progress {
-                --info-board-progress-duration: 12s;
+                --info-board-progress-duration: 17s;
             }
         }
     </style>
@@ -1789,34 +1786,42 @@
         const infoBoardTicker = document.querySelector('.info-board-ticker');
         const infoBoardTickerText = document.getElementById('info-board-ticker-text');
         const infoBoardIsMobile = window.matchMedia('(max-width: 639px)').matches;
-        const infoBoardAutoCloseDelay = infoBoardIsMobile ? 12000 : 11000;
+        const infoBoardAutoCloseDelay = infoBoardIsMobile ? 17000 : 16000;
         let infoBoardTimerId = null;
         let infoBoardAutoCloseStopped = false;
+        let infoBoardTickerKeepMoving = false;
 
-        // Moving announcement banner. It makes one full pass and always finishes
-        // before the overlay auto-closes, no matter how long the wording is.
+        // Moving announcement banner. It makes one full pass in at most 15s, so the
+        // wording always finishes before the overlay auto-enters the main page.
         const startInfoBoardTicker = () => {
             if (!infoBoardTicker || !infoBoardTickerText) return;
             const viewport = infoBoardTicker.querySelector('.info-board-ticker__viewport') || infoBoardTicker;
             const startX = viewport.clientWidth || window.innerWidth;
             const textWidth = infoBoardTickerText.scrollWidth || 0;
-            const readingSpeed = 90; // px per second, comfortable for reading
+            const readingSpeed = 70; // px per second, comfortable pace for reading
             const preferredDuration = (startX + textWidth) / readingSpeed;
-            const maxDuration = Math.max((infoBoardAutoCloseDelay - 1000) / 1000, 5);
-            const duration = Math.min(Math.max(preferredDuration, 6), maxDuration);
+            const duration = Math.min(Math.max(preferredDuration, 8), 15);
             infoBoardTickerText.style.setProperty('--info-board-ticker-start', startX + 'px');
             infoBoardTickerText.style.setProperty('--info-board-ticker-end', -textWidth + 'px');
             infoBoardTickerText.style.setProperty('--info-board-ticker-duration', duration.toFixed(2) + 's');
-            infoBoardTickerText.classList.remove('is-paused');
             // Restart the animation so the wording runs again on every open.
             infoBoardTickerText.style.animation = 'none';
             void infoBoardTickerText.offsetWidth;
             infoBoardTickerText.style.animation = '';
         };
 
+        // While the auto-close timer is stopped, the wording keeps looping instead of
+        // freezing on screen.
+        if (infoBoardTickerText) {
+            infoBoardTickerText.addEventListener('animationend', () => {
+                if (infoBoardTickerKeepMoving) startInfoBoardTicker();
+            });
+        }
+
         const hideInfoBoard = () => {
             if (!infoBoardOverlay || infoBoardOverlay.classList.contains('is-hidden')) return;
             infoBoardOverlay.classList.add('is-hidden');
+            infoBoardTickerKeepMoving = false;
             document.body.classList.remove('aak-preload-active');
             if (window.aakYoutubePreview) window.aakYoutubePreview.pause();
         };
@@ -1837,6 +1842,7 @@
             infoBoardOverlay.classList.remove('is-hidden');
             document.body.classList.add('aak-preload-active');
             if (window.aakYoutubePreview) window.aakYoutubePreview.play();
+            infoBoardTickerKeepMoving = false;
             startInfoBoardTicker();
 
             startInfoBoardTimer();
@@ -1855,9 +1861,7 @@
             if (ayahBoardProgress) {
                 ayahBoardProgress.classList.add('is-paused');
             }
-            if (infoBoardTickerText) {
-                infoBoardTickerText.classList.add('is-paused');
-            }
+            infoBoardTickerKeepMoving = true;
         };
 
         const isInfoBoardInteraction = (event) => {
