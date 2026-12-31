@@ -679,7 +679,7 @@
             margin: 0;
         }
         .info-board-progress {
-            --info-board-progress-duration: 7s;
+            --info-board-progress-duration: 11s;
             position: absolute;
             bottom: 0;
             left: 0;
@@ -1042,7 +1042,7 @@
                 padding: 0.7rem;
             }
             .info-board-progress {
-                --info-board-progress-duration: 7s;
+                --info-board-progress-duration: 12s;
             }
         }
     </style>
@@ -1646,7 +1646,7 @@
         const ayahBoardProgress = document.getElementById('ayah-board-progress');
         const infoBoardSkip = document.getElementById('info-board-skip');
         const infoBoardIsMobile = window.matchMedia('(max-width: 639px)').matches;
-        const infoBoardAutoCloseDelay = infoBoardIsMobile ? 7000 : 6000;
+        const infoBoardAutoCloseDelay = infoBoardIsMobile ? 12000 : 11000;
         let infoBoardTimerId = null;
         let infoBoardAutoCloseStopped = false;
 
