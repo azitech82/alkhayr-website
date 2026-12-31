@@ -676,7 +676,7 @@
             top: 0;
             left: 0;
             right: 0;
-            height: 3.1rem;
+            height: 4rem;
             display: flex;
             align-items: stretch;
             overflow: hidden;
@@ -703,6 +703,17 @@
             position: relative;
             flex: 1 1 auto;
             min-width: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 0.1rem;
+            padding: 0.3rem 0;
+            overflow: hidden;
+        }
+        .info-board-ticker__row {
+            position: relative;
+            flex: 1 1 auto;
+            min-height: 0;
             overflow: hidden;
         }
         .info-board-ticker__text {
@@ -710,12 +721,19 @@
             top: 50%;
             left: 0;
             white-space: nowrap;
-            font-size: 1.05rem;
             font-weight: 700;
             color: #ffffff;
             letter-spacing: 0.01em;
             text-shadow: 0 1px 2px rgba(15, 23, 42, 0.45);
             animation: info-board-ticker-scroll var(--info-board-ticker-duration, 15s) linear forwards;
+        }
+        .info-board-ticker__row--main .info-board-ticker__text {
+            font-size: 1.05rem;
+        }
+        .info-board-ticker__row--secondary .info-board-ticker__text {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.88);
         }
         @keyframes info-board-ticker-scroll {
             from {
@@ -727,15 +745,18 @@
         }
         @media (max-width: 639px) {
             .info-board-ticker {
-                height: 2.7rem;
+                height: 3.5rem;
             }
             .info-board-ticker__label {
                 padding: 0 0.7rem;
                 font-size: 0.64rem;
                 letter-spacing: 0.08em;
             }
-            .info-board-ticker__text {
-                font-size: 0.95rem;
+            .info-board-ticker__row--main .info-board-ticker__text {
+                font-size: 0.92rem;
+            }
+            .info-board-ticker__row--secondary .info-board-ticker__text {
+                font-size: 0.78rem;
             }
         }
         .info-board-panel {
@@ -1098,7 +1119,7 @@
         }
         @media (max-width: 639px) {
             .info-board-overlay {
-                padding: 4.4rem 0 2rem;
+                padding: 4.8rem 0 2rem;
                 overflow-y: auto;
                 align-items: flex-start;
             }
@@ -1170,11 +1191,17 @@
 <body class="text-gray-800 relative">
 
     <div id="info-board-overlay" class="info-board-overlay is-hidden" aria-live="polite" role="dialog" aria-modal="true" aria-label="Latest updates from Akademi Al Khayr">
-        <!-- Announcement banner: update this single line to change the running wording -->
+        <!-- Announcement banner: English (main, top) runs right to left, Arabic
+             (secondary, bottom) runs left to right. Update both lines below. -->
         <div class="info-board-ticker" role="status" aria-label="Announcement">
             <span class="info-board-ticker__label"><i class="fas fa-bullhorn"></i> Announcement</span>
             <div class="info-board-ticker__viewport">
-                <span id="info-board-ticker-text" class="info-board-ticker__text">The first day of school for Akademi Al Khayr (Taqweem 2027) will begin on 11 January 2027.</span>
+                <div class="info-board-ticker__row info-board-ticker__row--main">
+                    <span id="info-board-ticker-text-en" class="info-board-ticker__text" lang="en">The first day of school for Akademi Al Khayr (Taqweem 2027) will begin on 11 January 2027.</span>
+                </div>
+                <div class="info-board-ticker__row info-board-ticker__row--secondary">
+                    <span id="info-board-ticker-text-ar" class="info-board-ticker__text" lang="ar" dir="rtl">يبدأ أول يوم دراسي في أكاديمية الخير (تقويم 2027) يوم 11 يناير 2027.</span>
+                </div>
             </div>
         </div>
         <div class="info-board-wrapper">
@@ -1784,36 +1811,51 @@
         const ayahBoardProgress = document.getElementById('ayah-board-progress');
         const infoBoardSkip = document.getElementById('info-board-skip');
         const infoBoardTicker = document.querySelector('.info-board-ticker');
-        const infoBoardTickerText = document.getElementById('info-board-ticker-text');
+        const infoBoardTickerLines = [
+            { element: document.getElementById('info-board-ticker-text-en'), rightToLeft: true },
+            { element: document.getElementById('info-board-ticker-text-ar'), rightToLeft: false }
+        ].filter((line) => line.element);
         const infoBoardIsMobile = window.matchMedia('(max-width: 639px)').matches;
         const infoBoardAutoCloseDelay = infoBoardIsMobile ? 17000 : 16000;
         let infoBoardTimerId = null;
         let infoBoardAutoCloseStopped = false;
         let infoBoardTickerKeepMoving = false;
 
-        // Moving announcement banner. It makes one full pass in at most 15s, so the
-        // wording always finishes before the overlay auto-enters the main page.
+        // Moving announcement banner: the English line runs right to left while the
+        // Arabic line runs left to right underneath it. Both share one pass of at
+        // most 15s, so the wording always finishes before the overlay auto-enters.
         const startInfoBoardTicker = () => {
-            if (!infoBoardTicker || !infoBoardTickerText) return;
+            if (!infoBoardTicker || !infoBoardTickerLines.length) return;
             const viewport = infoBoardTicker.querySelector('.info-board-ticker__viewport') || infoBoardTicker;
-            const startX = viewport.clientWidth || window.innerWidth;
-            const textWidth = infoBoardTickerText.scrollWidth || 0;
+            const viewportWidth = viewport.clientWidth || window.innerWidth;
             const readingSpeed = 70; // px per second, comfortable pace for reading
-            const preferredDuration = (startX + textWidth) / readingSpeed;
-            const duration = Math.min(Math.max(preferredDuration, 8), 15);
-            infoBoardTickerText.style.setProperty('--info-board-ticker-start', startX + 'px');
-            infoBoardTickerText.style.setProperty('--info-board-ticker-end', -textWidth + 'px');
-            infoBoardTickerText.style.setProperty('--info-board-ticker-duration', duration.toFixed(2) + 's');
-            // Restart the animation so the wording runs again on every open.
-            infoBoardTickerText.style.animation = 'none';
-            void infoBoardTickerText.offsetWidth;
-            infoBoardTickerText.style.animation = '';
+            let longestTravel = 0;
+            const travels = infoBoardTickerLines.map((line) => {
+                const travel = viewportWidth + (line.element.scrollWidth || 0);
+                longestTravel = Math.max(longestTravel, travel);
+                return travel;
+            });
+            const duration = Math.min(Math.max(longestTravel / readingSpeed, 8), 15);
+            infoBoardTickerLines.forEach((line, index) => {
+                const textWidth = travels[index] - viewportWidth;
+                const startX = line.rightToLeft ? viewportWidth : -textWidth;
+                const endX = line.rightToLeft ? -textWidth : viewportWidth;
+                line.element.style.setProperty('--info-board-ticker-start', startX + 'px');
+                line.element.style.setProperty('--info-board-ticker-end', endX + 'px');
+                line.element.style.setProperty('--info-board-ticker-duration', duration.toFixed(2) + 's');
+                // Restart the animation so the wording runs again on every open.
+                line.element.style.animation = 'none';
+            });
+            void infoBoardTicker.offsetWidth;
+            infoBoardTickerLines.forEach((line) => {
+                line.element.style.animation = '';
+            });
         };
 
         // While the auto-close timer is stopped, the wording keeps looping instead of
         // freezing on screen.
-        if (infoBoardTickerText) {
-            infoBoardTickerText.addEventListener('animationend', () => {
+        if (infoBoardTicker) {
+            infoBoardTicker.addEventListener('animationend', () => {
                 if (infoBoardTickerKeepMoving) startInfoBoardTicker();
             });
         }
