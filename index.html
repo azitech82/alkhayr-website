@@ -2092,7 +2092,10 @@
                         rel: 0,
                         modestbranding: 1,
                         controls: 0,
-                        iv_load_policy: 3
+                        iv_load_policy: 3,
+                        enablejsapi: 1,
+                        loop: 1,
+                        playlist: 'jQQLksiOeCU'
                     },
                     events: {
                         onReady: (event) => {
@@ -2101,8 +2104,19 @@
                             player.mute();
                             youtubeMuted = true;
                             syncYoutubeMuteIcon();
-                            player.playVideo();
                             syncYoutubeToggleIcon(1);
+                            player.playVideo();
+                            // Buffering can drop the first play call; retry briefly so the
+                            // preview actually starts instead of sitting on the poster frame.
+                            [400, 1200, 2500].forEach((delay) => {
+                                window.setTimeout(() => {
+                                    if (typeof player.getPlayerState !== 'function') return;
+                                    const state = player.getPlayerState();
+                                    if (state !== YT.PlayerState.PLAYING && state !== YT.PlayerState.BUFFERING) {
+                                        player.playVideo();
+                                    }
+                                }, delay);
+                            });
                         },
                         onStateChange: (event) => {
                             syncYoutubeToggleIcon(event.data);
@@ -2116,6 +2130,18 @@
             youtubeApiScript.async = true;
             document.head.appendChild(youtubeApiScript);
         }
+
+        // Some browsers block muted autoplay until the page receives its first user
+        // gesture. Retry playback once on the first interaction so the preview starts.
+        const kickYoutubeAutoplay = () => {
+            if (!youtubePlayer || typeof youtubePlayer.getPlayerState !== 'function') return;
+            if (youtubePlayer.getPlayerState() === YT.PlayerState.PLAYING) return;
+            if (youtubeMuted) youtubePlayer.mute();
+            youtubePlayer.playVideo();
+        };
+        ['pointerdown', 'keydown', 'touchstart', 'scroll', 'wheel'].forEach((eventName) => {
+            window.addEventListener(eventName, kickYoutubeAutoplay, { once: true, passive: true });
+        });
     </script>
 
     <script>
